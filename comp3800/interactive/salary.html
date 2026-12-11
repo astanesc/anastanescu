@@ -1,0 +1,1004 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Salary Prediction Case Study | COMP3800</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #14283b;
+  --muted: #506375;
+  --line: #d9e3e8;
+  --paper: #fff;
+  --surface: #f3f7f8;
+  --teal: #006b64;
+  --teal-dark: #00534d;
+  --teal-soft: #e6f3f0;
+  --orange: #ad4e1e;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #14283b; color: #fff; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+.hero { padding: 32px 0 30px; }
+.course { margin: 0 0 6px; color: #a8dcd4; font-weight: 750; font-size: .84rem; letter-spacing: .1em; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.15rem); line-height: 1.06; letter-spacing: -.045em; }
+.hero p:last-child { margin-top: 10px; color: #e2edf2; line-height: 1.5; }
+main { padding: 20px 0 36px; }
+.callout, .panel, .notebook { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.callout { padding: 13px 16px; border-left: 4px solid var(--teal); margin-bottom: 16px; color: #344c5d; font-size: .91rem; line-height: 1.5; }
+.callout strong { color: var(--ink); }
+.panel { padding: clamp(14px, 2.5vw, 24px); margin-bottom: 16px; box-shadow: 0 3px 14px #14283b08; }
+h2 { font-size: clamp(1.35rem, 3vw, 1.8rem); line-height: 1.15; letter-spacing: -.027em; }
+h3 { font-size: .94rem; }
+.section-intro { margin-top: 6px; color: var(--muted); font-size: .94rem; line-height: 1.45; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, .39fr); gap: 18px; margin-top: 15px; align-items: start; }
+figure { min-width: 0; margin: 0; }
+svg { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fbfdfd; }
+.legend { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-top: 9px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; flex: none; height: 9px; width: 9px; }
+.train-dot { border-radius: 50%; background: #49718b; }
+.validation-dot { border: 2px solid var(--orange); transform: rotate(45deg) scale(.8); }
+.fit-line, .cutoff-line { height: 0; width: 16px; border-top: 3px solid var(--teal); border-radius: 2px; }
+.cutoff-line { border-top: 2px dashed #875b11; }
+.probe { background: var(--teal-soft); border: 1px solid #c3e1db; border-radius: 10px; padding: 12px; }
+.probe-value { display: block; color: var(--teal-dark); font-weight: 760; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.035em; font-variant-numeric: tabular-nums; line-height: 1.13; margin: 3px 0; }
+.probe-result { font-size: .9rem; line-height: 1.4; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 10px 0 0; }
+.metrics div { border: 1px solid var(--line); padding: 9px; border-radius: 8px; }
+.metrics dt { font-size: .77rem; color: var(--muted); line-height: 1.25; }
+.metrics dd { margin: 3px 0 0; font-size: 1rem; font-weight: 720; font-variant-numeric: tabular-nums; }
+.control { display: grid; gap: 4px; min-width: 0; }
+.control label { font-size: .88rem; font-weight: 680; }
+.control output { color: var(--teal-dark); font-variant-numeric: tabular-nums; }
+.control input[type="range"] { width: 100%; margin: 0; min-height: 24px; cursor: pointer; }
+input { accent-color: var(--teal); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); align-items: end; gap: 8px 16px; }
+.fit-controls { margin-top: 14px; }
+.model-settings { display: flex; gap: 10px 16px; align-items: end; flex-wrap: wrap; }
+.model-settings .control { width: min(100%, 160px); }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+fieldset legend { padding: 0; margin-bottom: 4px; font-size: .88rem; font-weight: 680; }
+.segments { display: flex; flex-wrap: wrap; gap: 4px; }
+.segments label { position: relative; }
+.segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.segments span, button { border: 1px solid #adc0ca; background: #fff; color: var(--ink); border-radius: 7px; font: inherit; font-size: .88rem; font-weight: 650; line-height: 1.2; padding: 8px 11px; cursor: pointer; }
+.segments span { display: block; }
+.segments input:checked + span { background: var(--teal); color: #fff; border-color: var(--teal); }
+button:hover, .segments input:not(:checked) + span:hover { background: #edf5f5; }
+:focus-visible, .segments input:focus-visible + span { outline: 3px solid #996b1e; outline-offset: 3px; }
+.helper { font-size: .83rem; color: var(--muted); line-height: 1.4; }
+.model-note { min-height: 1.4em; margin-top: 8px; }
+.experience { margin-top: 10px; }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: .83rem; }
+.check input { width: 16px; height: 16px; }
+.plot-tools { display: flex; flex-wrap: wrap; gap: 4px 15px; justify-content: space-between; align-items: center; margin-top: 7px; }
+.sim-settings { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 9px; }
+.sim-settings summary, .cv-panel summary { cursor: pointer; font-weight: 680; }
+.sim-settings .controls { margin-top: 10px; }
+.sim-settings button { justify-self: start; }
+.try { border-left: 2px solid #8dbcb6; padding-left: 9px; margin-top: 10px; font-size: .87rem; color: #344c5d; line-height: 1.4; }
+.class-settings { margin-top: 13px; }
+#class-note { margin-top: 8px; }
+.cv-panel h2 { display: inline; font-size: 1.25rem; }
+.cv-content { margin-top: 11px; }
+.cv-content .layout { grid-template-columns: minmax(0, 1fr) minmax(285px, .65fr); }
+.cv-content .section-intro { margin-bottom: 9px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .87rem; font-variant-numeric: tabular-nums; }
+.cv-table { width: 100%; }
+th, td { padding: 7px 9px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: #f0f5f7; }
+tr[data-selected="true"] > * { background: var(--teal-soft); }
+tfoot { font-weight: 680; }
+#fold-note { margin: 8px 0 0; }
+details.breakdown { margin-top: 8px; }
+details.breakdown summary { cursor: pointer; font-size: .86rem; font-weight: 650; }
+details.breakdown table { width: 100%; margin-top: 4px; }
+details.breakdown caption { text-align: left; color: var(--muted); padding: 0 0 4px; }
+details.breakdown th, details.breakdown td { padding: 5px 6px; }
+.notebook { padding: 12px 16px; font-size: .87rem; color: #344c5d; line-height: 1.5; }
+.notebook strong { color: var(--ink); }
+[hidden] { display: none !important; }
+@media (max-width: 710px) {
+  .wrap { width: calc(100% - 24px); }
+  .hero { padding: 23px 0; }
+  .layout, .cv-content .layout { grid-template-columns: 1fr; gap: 12px; }
+  section .layout > figure { grid-row: 2; }
+  .side { display: contents; }
+  .side > .probe { grid-row: 1; }
+  .side > .experience, .side > .metrics, .side > .try, details.breakdown { margin-top: 0; }
+  .metrics dd { font-size: 1.08rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero wrap">
+    <p class="course">COMP3800</p>
+    <h1>Salary Prediction Case Study</h1>
+    <p>Estimate annual pay with LR, DR, and RF. Then use logistic regression to predict whether pay meets a benchmark.</p>
+  </div>
+</header>
+<main class="wrap">
+  <p class="callout"><strong>Classroom simulation:</strong> All points below are synthetic salary-like observations, not records from salary2025.csv. Use the plots to understand the workflow and complete the real notebook in Python. Changes here run locally in your browser; nothing is uploaded.</p>
+  <noscript><p class="callout">Enable JavaScript to use the interactive plots.</p></noscript>
+
+  <section class="panel" aria-labelledby="salary-heading">
+    <h2 id="salary-heading">How much might the role pay?</h2>
+    <div class="model-settings fit-controls">
+      <fieldset>
+        <legend>Salary model</legend>
+        <div class="segments">
+          <label><input name="salary-model" type="radio" value="lr" checked><span>Linear (LR)</span></label>
+          <label><input name="salary-model" type="radio" value="dr"><span>Decision tree (DR)</span></label>
+          <label><input name="salary-model" type="radio" value="rf"><span>Random forest (RF)</span></label>
+        </div>
+      </fieldset>
+      <div class="control" id="depth-control" hidden>
+        <label for="depth">Maximum depth <output id="depth-value" for="depth"></output></label>
+        <input id="depth" type="range" min="1" max="8" value="3">
+      </div>
+      <div class="control" id="trees-control" hidden>
+        <label for="trees">Trees <output id="trees-value" for="trees"></output></label>
+        <input id="trees" type="range" min="1" max="50" value="25">
+      </div>
+    </div>
+    <p class="helper model-note" id="model-note"></p>
+
+    <div class="layout">
+      <figure>
+        <svg id="salary-plot" role="img"></svg>
+        <figcaption class="legend">
+          <span><i class="swatch train-dot" aria-hidden="true"></i>Training</span>
+          <span><i class="swatch validation-dot" aria-hidden="true"></i>Validation</span>
+          <span><i class="swatch fit-line" aria-hidden="true"></i>Predicted salary</span>
+        </figcaption>
+        <div class="plot-tools">
+          <p class="helper">Tap or drag the plot to change experience.</p>
+          <label class="check"><input id="show-errors" type="checkbox">Show validation error lines</label>
+        </div>
+      </figure>
+      <div class="side">
+        <div class="probe" aria-live="polite" aria-atomic="true">
+          <h3>Estimated annual pay</h3>
+          <strong class="probe-value" id="salary-prediction"></strong>
+          <p class="probe-result" id="salary-profile"></p>
+        </div>
+        <div class="control experience">
+          <label for="experience">Years of experience <output id="experience-value" for="experience"></output></label>
+          <input id="experience" type="range" min="0" max="20" step="0.5" value="10">
+        </div>
+        <dl class="metrics">
+          <div><dt>Training MAE</dt><dd id="training-mae"></dd></div>
+          <div><dt>Validation MAE</dt><dd id="validation-mae"></dd></div>
+        </dl>
+        <p class="helper" style="margin-top: 5px">MAE is the average size of a salary miss.</p>
+        <p class="try" id="salary-prompt"></p>
+      </div>
+    </div>
+
+    <details class="sim-settings">
+      <summary>Simulation settings</summary>
+      <div class="controls">
+        <div class="control">
+          <label for="noise">Salary noise scale <output id="noise-value" for="noise"></output></label>
+          <input id="noise" type="range" min="1" max="25" value="8">
+        </div>
+        <div class="control">
+          <label for="split">Validation share <output id="split-value" for="split"></output></label>
+          <input id="split" type="range" min="10" max="40" step="5" value="20">
+        </div>
+        <button id="new-sample" type="button">Draw another sample</button>
+      </div>
+      <p class="helper" id="sample-count" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="class-heading">
+    <h2 id="class-heading">Will pay meet the benchmark?</h2>
+    <p class="section-intro">Use years of experience to estimate the chance that a role pays at least the benchmark. Flag the role when its probability reaches the cutoff.</p>
+    <div class="controls class-settings">
+      <div class="control">
+        <label for="target">Salary benchmark <output id="target-value" for="target"></output></label>
+        <input id="target" type="range" min="50" max="145" step="5" value="100">
+      </div>
+      <div class="control">
+        <label for="decision">Probability cutoff <output id="decision-value" for="decision"></output></label>
+        <input id="decision" type="range" min="10" max="90" step="5" value="50">
+      </div>
+    </div>
+    <div class="layout">
+      <figure>
+        <svg id="class-plot" role="img"></svg>
+        <figcaption class="legend">
+          <span><i class="swatch train-dot" aria-hidden="true"></i>Training</span>
+          <span><i class="swatch validation-dot" aria-hidden="true"></i>Validation</span>
+          <span><i class="swatch fit-line" aria-hidden="true"></i>Predicted probability</span>
+          <span><i class="swatch cutoff-line" aria-hidden="true"></i>Probability cutoff</span>
+        </figcaption>
+        <p class="helper" id="class-note">Points show observed outcomes. The curve gives the estimated probability of meeting the benchmark.</p>
+      </figure>
+      <div class="side">
+        <div class="probe" aria-live="polite" aria-atomic="true">
+          <h3>Chance of meeting the benchmark</h3>
+          <strong class="probe-value" id="class-probability"></strong>
+          <p class="probe-result" id="class-decision"></p>
+        </div>
+        <div class="control experience">
+          <label for="class-experience">Years of experience <output id="class-experience-value" for="class-experience"></output></label>
+          <input id="class-experience" type="range" min="0" max="20" step="0.5" value="10">
+        </div>
+        <dl class="metrics">
+          <div><dt>Validation accuracy</dt><dd id="class-accuracy"></dd></div>
+          <div><dt>Validation roles flagged</dt><dd id="class-flagged"></dd></div>
+        </dl>
+        <details class="breakdown">
+          <summary>See validation decisions</summary>
+          <table>
+            <caption>Validation counts</caption>
+            <thead><tr><th scope="col">Actual salary</th><th scope="col">Flagged</th><th scope="col">Unflagged</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Meets benchmark</th><td id="tp"></td><td id="fn"></td></tr>
+              <tr><th scope="row">Below benchmark</th><td id="fp"></td><td id="tn"></td></tr>
+            </tbody>
+          </table>
+        </details>
+        <p class="try">Raise the probability cutoff. What changes about the flags? What happens to the curve?</p>
+      </div>
+    </div>
+  </section>
+
+  <details class="panel cv-panel" id="cv-panel">
+    <summary><h2>Compare salary models across five folds</h2></summary>
+    <div class="cv-content">
+      <p class="section-intro">Split the training rows into five groups. Each round fits each model on four groups and measures mean absolute error (MAE) on the remaining group.</p>
+      <fieldset>
+        <legend>Inspect a fold</legend>
+        <div class="segments">
+          <label><input name="cv-fold" type="radio" value="0" checked><span>Fold 1</span></label>
+          <label><input name="cv-fold" type="radio" value="1"><span>Fold 2</span></label>
+          <label><input name="cv-fold" type="radio" value="2"><span>Fold 3</span></label>
+          <label><input name="cv-fold" type="radio" value="3"><span>Fold 4</span></label>
+          <label><input name="cv-fold" type="radio" value="4"><span>Fold 5</span></label>
+        </div>
+      </fieldset>
+      <p class="helper" id="fold-note"></p>
+      <div class="layout">
+        <figure>
+          <svg id="cv-plot" role="img"></svg>
+          <figcaption class="legend">
+            <span><i class="swatch train-dot" aria-hidden="true"></i>Fit rows</span>
+            <span><i class="swatch validation-dot" aria-hidden="true"></i>Held-out fold</span>
+            <span><i class="swatch fit-line" aria-hidden="true"></i>Fold model prediction</span>
+          </figcaption>
+        </figure>
+        <div>
+          <div class="table-wrap">
+            <table class="cv-table" aria-label="Mean absolute error in dollars across five folds">
+              <thead><tr><th scope="col">MAE</th><th scope="col"><abbr title="Linear regression">LR</abbr></th><th scope="col"><abbr title="Decision tree regression">DR</abbr></th><th scope="col"><abbr title="Random forest regression">RF</abbr></th></tr></thead>
+              <tbody id="cv-body"></tbody>
+              <tfoot id="cv-footer"></tfoot>
+            </table>
+          </div>
+          <p class="try">Which model has the lowest mean MAE? Which varies least across folds?</p>
+        </div>
+      </div>
+    </div>
+  </details>
+
+  <aside class="notebook"><strong>In your Python notebook:</strong> Predict salary from the assigned predictors, using one for simple linear regression and multiple for multiple linear regression. Use pre-2025 rows to fit and validate models. Keep all 2025 rows for the final test.</aside>
+</main>
+<script>
+const SalaryLab = (() => {
+  const sampleSize = 100;
+  const minLeafSize = 4;
+  const logisticPenalty = 0.001;
+
+  function randomGenerator(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function sigmoid(value) {
+    const exponential = Math.exp(-Math.abs(value));
+    return value >= 0 ? 1 / (1 + exponential) : exponential / (1 + exponential);
+  }
+
+  function generate(seed = 3800, noise = 8) {
+    const random = randomGenerator(seed);
+    const all = Array.from({ length: sampleSize }, () => {
+      const x = Math.round(random() * 200) / 10;
+      const expectedSalary = 48 + 4.4 * x + 15 * sigmoid((x - 8) / 1.2)
+        - 2 * Math.max(0, x - 15);
+      const standardNormal = Math.sqrt(-2 * Math.log(1 - random()))
+        * Math.cos(2 * Math.PI * random());
+      const y = Math.round(Math.max(25, expectedSalary + noise * standardNormal) * 10) / 10;
+      return { x, y };
+    });
+
+    for (let index = all.length - 1; index > 0; index -= 1) {
+      const other = Math.floor(random() * (index + 1));
+      [all[index], all[other]] = [all[other], all[index]];
+    }
+
+    return all;
+  }
+
+  function fitLinear(rows) {
+    const xMean = rows.reduce((sum, row) => sum + row.x, 0) / rows.length;
+    const yMean = rows.reduce((sum, row) => sum + row.y, 0) / rows.length;
+    let crossProduct = 0;
+    let xSquares = 0;
+
+    for (const { x, y } of rows) {
+      crossProduct += (x - xMean) * (y - yMean);
+      xSquares += (x - xMean) ** 2;
+    }
+
+    const coefficient = xSquares > 0 ? crossProduct / xSquares : 0;
+    const intercept = yMean - coefficient * xMean;
+    return { predict: x => intercept + coefficient * x, breaks: [] };
+  }
+
+  function fitTree(rows, maxDepth) {
+    const sortedRows = [...rows].sort((first, second) => first.x - second.x);
+    const sums = [0];
+    for (const { y } of sortedRows) {
+      sums.push(sums[sums.length - 1] + y);
+    }
+
+    const breaks = [];
+    function build(start, end, depth) {
+      const count = end - start;
+      const total = sums[end] - sums[start];
+      const mean = total / count;
+      if (depth >= maxDepth || count < 2 * minLeafSize) {
+        return { mean };
+      }
+
+      let bestIndex = -1;
+      let bestReduction = 1e-10;
+      for (let boundary = start + minLeafSize; boundary <= end - minLeafSize; boundary += 1) {
+        if (sortedRows[boundary - 1].x === sortedRows[boundary].x) {
+          continue;
+        }
+
+        const leftCount = boundary - start;
+        const rightCount = end - boundary;
+        const leftSum = sums[boundary] - sums[start];
+        const meanDifference = leftSum / leftCount - (total - leftSum) / rightCount;
+        const reduction = leftCount * rightCount / count * meanDifference ** 2;
+        if (reduction > bestReduction) {
+          bestIndex = boundary;
+          bestReduction = reduction;
+        }
+      }
+
+      if (bestIndex === -1) {
+        return { mean };
+      }
+
+      const split = (sortedRows[bestIndex - 1].x + sortedRows[bestIndex].x) / 2;
+      breaks.push(split);
+      return {
+        split,
+        left: build(start, bestIndex, depth + 1),
+        right: build(bestIndex, end, depth + 1)
+      };
+    }
+
+    const root = build(0, sortedRows.length, 0);
+    function predict(x) {
+      let node = root;
+      while (node.split !== undefined) {
+        node = x <= node.split ? node.left : node.right;
+      }
+      return node.mean;
+    }
+
+    return { predict, breaks: breaks.sort((first, second) => first - second) };
+  }
+
+  function fitForest(rows, depth, trees) {
+    const random = randomGenerator(17171);
+    const estimators = Array.from({ length: trees }, () => {
+      const sample = Array.from({ length: rows.length }, () => {
+        return rows[Math.floor(random() * rows.length)];
+      });
+      return fitTree(sample, depth);
+    });
+    const breaks = [...new Set(estimators.flatMap(tree => tree.breaks))]
+      .sort((first, second) => first - second);
+    const predict = x => estimators.reduce((sum, tree) => sum + tree.predict(x), 0)
+      / estimators.length;
+    return { predict, breaks };
+  }
+
+  function fitLogistic(rows, cutoff) {
+    const positives = rows.filter(row => row.y >= cutoff).length;
+    const negatives = rows.length - positives;
+
+    if (positives === 0 || negatives === 0) {
+      const probability = (positives + 0.5) / (rows.length + 1);
+      return {
+        predict: () => probability,
+        breaks: [],
+        constant: true
+      };
+    }
+
+    const center = rows.reduce((sum, row) => sum + row.x, 0) / rows.length;
+    const scale = Math.sqrt(rows.reduce((sum, row) => sum + (row.x - center) ** 2, 0)
+      / rows.length) || 1;
+    const standardized = rows.map(row => ({
+      x: (row.x - center) / scale,
+      label: Number(row.y >= cutoff)
+    }));
+    const penalty = logisticPenalty * rows.length;
+
+    function objective(intercept, slope) {
+      let loss = penalty * slope ** 2 / 2;
+      for (const { x, label } of standardized) {
+        const logit = intercept + slope * x;
+        const signedLogit = label === 1 ? -logit : logit;
+        loss += Math.max(0, signedLogit) + Math.log1p(Math.exp(-Math.abs(signedLogit)));
+      }
+      return loss;
+    }
+
+    let intercept = Math.log(positives / negatives);
+    let slope = 0;
+    for (let iteration = 0; iteration < 60; iteration += 1) {
+      let interceptGradient = 0;
+      let slopeGradient = penalty * slope;
+      let interceptCurvature = 0;
+      let crossCurvature = 0;
+      let slopeCurvature = penalty;
+
+      for (const { x, label } of standardized) {
+        const probability = sigmoid(intercept + slope * x);
+        const residual = probability - label;
+        const weight = probability * (1 - probability);
+        interceptGradient += residual;
+        slopeGradient += residual * x;
+        interceptCurvature += weight;
+        crossCurvature += weight * x;
+        slopeCurvature += weight * x ** 2;
+      }
+
+      if (Math.max(Math.abs(interceptGradient), Math.abs(slopeGradient)) < 1e-8) {
+        break;
+      }
+
+      const determinant = interceptCurvature * slopeCurvature - crossCurvature ** 2;
+      const interceptStep = (slopeCurvature * interceptGradient - crossCurvature * slopeGradient)
+        / determinant;
+      const slopeStep = (interceptCurvature * slopeGradient - crossCurvature * interceptGradient)
+        / determinant;
+      const currentLoss = objective(intercept, slope);
+      let stepSize = 1;
+      while (stepSize >= 1 / 1024) {
+        const nextIntercept = intercept - stepSize * interceptStep;
+        const nextSlope = slope - stepSize * slopeStep;
+        if (objective(nextIntercept, nextSlope) < currentLoss) {
+          intercept = nextIntercept;
+          slope = nextSlope;
+          break;
+        }
+        stepSize /= 2;
+      }
+
+      if (stepSize < 1 / 1024) {
+        break;
+      }
+    }
+
+    const coefficient = slope / scale;
+    intercept -= coefficient * center;
+    return {
+      predict: x => sigmoid(intercept + coefficient * x),
+      breaks: [],
+      constant: false
+    };
+  }
+
+  function fit(model, rows, { depth = 3, trees = 25, cutoff = 100 } = {}) {
+    switch (model) {
+      case 'lr': return fitLinear(rows);
+      case 'dr': return fitTree(rows, depth);
+      case 'rf': return fitForest(rows, depth, trees);
+      case 'logistic': return fitLogistic(rows, cutoff);
+      default: throw new Error('Unknown salary model: ' + model);
+    }
+  }
+
+  function meanAbsoluteError(fitted, rows) {
+    const totalError = rows.reduce((sum, { x, y }) => sum + Math.abs(y - fitted.predict(x)), 0);
+    return totalError / rows.length;
+  }
+
+  function classificationScores(fitted, rows, cutoff, decisionThreshold) {
+    let tp = 0;
+    let tn = 0;
+    let fp = 0;
+    let fn = 0;
+    for (const { x, y } of rows) {
+      const meetsBenchmark = y >= cutoff;
+      const flagged = fitted.predict(x) >= decisionThreshold;
+      if (meetsBenchmark && flagged) tp += 1;
+      else if (meetsBenchmark) fn += 1;
+      else if (flagged) fp += 1;
+      else tn += 1;
+    }
+    return { accuracy: (tp + tn) / rows.length, tp, tn, fp, fn };
+  }
+
+  return { generate, fit, meanAbsoluteError, classificationScores };
+})();
+const SalaryCharts = (() => {
+  const COLORS = {
+    ink: '#14283b',
+    text: '#3c5569',
+    axis: '#8195a4',
+    grid: '#dce6ea',
+    training: '#49718b',
+    validation: '#ad4e1e',
+    model: '#006b64',
+    cutoff: '#875b11',
+    paper: '#fff'
+  };
+  const X_MAX = 20;
+  const EXPERIENCE_TICKS = [0, 5, 10, 15, 20];
+  const PROBABILITY_TICKS = [0, 0.25, 0.5, 0.75, 1];
+  const DOLLARS = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0
+  });
+  const YEAR_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+  const chartStates = new WeakMap();
+  let sequence = 0;
+  let observer;
+
+  function escapeText(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
+  }
+
+  function chartWidth(svg) {
+    const width = svg.clientWidth || 680;
+    return Math.min(900, Math.max(320, Math.round(width)));
+  }
+
+  function modelSeries(fitted) {
+    const boundaries = fitted.breaks.filter(value => value > 0 && value < X_MAX);
+    if (boundaries.length === 0) {
+      return Array.from({ length: 201 }, (_, index) => {
+        const x = X_MAX * index / 200;
+        return [x, fitted.predict(x)];
+      });
+    }
+
+    const endpoints = [0, ...boundaries, X_MAX];
+    const points = [];
+    for (let index = 1; index < endpoints.length; index += 1) {
+      const start = endpoints[index - 1];
+      const end = endpoints[index];
+      const prediction = fitted.predict(start + (end - start) / 2);
+      points.push([start, prediction], [end, prediction]);
+    }
+    return points;
+  }
+
+  function salaryTicks(values) {
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const span = Math.max(max - min, 20);
+    const approximateStep = span / 5;
+    const magnitude = 10 ** Math.floor(Math.log10(approximateStep));
+    const interval = [1, 2, 2.5, 5, 10].find(value => value * magnitude >= approximateStep) * magnitude;
+    const padding = Math.max(span * 0.05, 1);
+    const first = Math.floor((min - padding) / interval) * interval;
+    const last = Math.ceil((max + padding) / interval) * interval;
+    const count = Math.round((last - first) / interval) + 1;
+    return Array.from({ length: count }, (_, index) => first + index * interval);
+  }
+
+  function axes(xTicks, yTicks, frame, mode) {
+    const { x, y, left, right, top, bottom, width, height } = frame;
+    const probability = mode === 'probability';
+    const vertical = probability ? 'Probability / observed class' : 'Annual salary (USD)';
+    const tickText = value => probability ? `${Math.round(value * 100)}%` : `${DOLLARS.format(value)}k`;
+    const fontSize = width < 410 ? 11 : 12;
+    const lines = [];
+    lines.push(`<g font-size="${fontSize}" fill="${COLORS.text}" aria-hidden="true">`);
+    for (const tick of yTicks) {
+      const py = y(tick);
+      lines.push(`<line x1="${left}" x2="${right}" y1="${py}" y2="${py}" stroke="${COLORS.grid}"/>`);
+      lines.push(`<text x="${left - 9}" y="${py}" text-anchor="end" dy=".34em">${tickText(tick)}</text>`);
+    }
+    for (const tick of xTicks) {
+      const px = x(tick);
+      lines.push(`<line x1="${px}" x2="${px}" y1="${top}" y2="${bottom}" stroke="${COLORS.grid}"/>`);
+      lines.push(`<text x="${px}" y="${bottom + 20}" text-anchor="middle">${tick}</text>`);
+    }
+    lines.push(`<path d="M${left},${top} V${bottom} H${right}" fill="none" stroke="${COLORS.axis}"/>`);
+    lines.push(`<text x="${(left + right) / 2}" y="${height - 8}" text-anchor="middle" font-weight="600" fill="${COLORS.ink}">Years of experience</text>`);
+    lines.push(`<text transform="translate(15,${(top + bottom) / 2}) rotate(-90)" text-anchor="middle" font-weight="600" fill="${COLORS.ink}">${vertical}</text>`);
+    lines.push('</g>');
+    return lines.join('');
+  }
+
+  function observation(row, frame, probability, target, name, heldOut) {
+    const observedClass = Number(row.y >= target);
+    const px = frame.x(row.x);
+    const py = frame.y(probability ? observedClass : row.y);
+    const salary = DOLLARS.format(row.y * 1000);
+    const label = `${name} observation at ${YEAR_FORMAT.format(row.x)} years, ${salary} observed${probability ? `, class ${observedClass}` : ''}`;
+    const title = `<title>${escapeText(label)}</title>`;
+    if (heldOut) {
+      const radius = 4.8;
+      return `<path d="M${px},${py - radius} L${px + radius},${py} ${px},${py + radius} ${px - radius},${py} Z" fill="${COLORS.paper}" stroke="${COLORS.validation}" stroke-width="1.55">${title}</path>`;
+    }
+    return `<circle cx="${px}" cy="${py}" r="3.3" fill="${COLORS.training}" fill-opacity=".77">${title}</circle>`;
+  }
+
+  function draw(svg, config, width, id) {
+    const { mode, train, test, fitted, experience, decision, target, testName = 'Validation', showErrors = false } = config;
+    const probability = mode === 'probability';
+    const series = modelSeries(fitted);
+    const prediction = fitted.predict(experience);
+    const ys = [prediction, ...series.map(point => point[1]), ...train.map(row => row.y), ...test.map(row => row.y)];
+    const yTicks = probability ? PROBABILITY_TICKS : salaryTicks(ys);
+    const yMin = yTicks[0];
+    const yMax = yTicks[yTicks.length - 1];
+    const height = width < 460 ? 298 : 334;
+    const left = width < 410 ? 60 : 67;
+    const right = width - 20;
+    const top = 15;
+    const bottom = height - 54;
+    const x = value => left + value / X_MAX * (right - left);
+    const y = value => bottom - (value - yMin) / (yMax - yMin) * (bottom - top);
+    const frame = { x, y, left, right, top, bottom, width, height };
+    const px = x(experience);
+    const py = y(prediction);
+    const path = series.map(([pointX, pointY], index) => `${index === 0 ? 'M' : 'L'}${x(pointX).toFixed(2)},${y(pointY).toFixed(2)}`).join(' ');
+    const heading = probability ? 'Probability of meeting the salary target' : 'Predicted annual salary by experience';
+    const result = probability
+      ? `${(prediction * 100).toFixed(1)}% probability of a salary of at least ${DOLLARS.format(target * 1000)}. The decision cutoff is ${Math.round(decision * 100)}%.`
+      : `${DOLLARS.format(prediction * 1000)} predicted annual salary.`;
+    const summary = `Experience ranges from 0 to 20 years. ${train.length} training observations and ${test.length} ${testName.toLowerCase()} observations. At ${YEAR_FORMAT.format(experience)} years the model predicts ${result}`;
+    const cutoff = probability
+      ? `<line x1="${left}" x2="${right}" y1="${y(decision)}" y2="${y(decision)}" stroke="${COLORS.cutoff}" stroke-width="1.8" stroke-dasharray="7 5"/>`
+      : '';
+    const residuals = showErrors && !probability
+      ? test.map(row => `<line x1="${x(row.x)}" x2="${x(row.x)}" y1="${y(row.y)}" y2="${y(fitted.predict(row.x))}" stroke="${COLORS.validation}" stroke-width="1.2" stroke-opacity=".5"/>`).join('')
+      : '';
+
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-labelledby', `${id}-title`);
+    svg.setAttribute('aria-describedby', `${id}-desc`);
+    svg.innerHTML = [
+      `<title id="${id}-title">${heading}</title>`,
+      `<desc id="${id}-desc">${escapeText(summary)}</desc>`,
+      axes(EXPERIENCE_TICKS, yTicks, frame, mode),
+      cutoff,
+      `<line x1="${px}" x2="${px}" y1="${top}" y2="${bottom}" stroke="${COLORS.text}" stroke-width="1.1" stroke-dasharray="2 4"/>`,
+      residuals,
+      ...train.map(row => observation(row, frame, probability, target, 'Training', false)),
+      ...test.map(row => observation(row, frame, probability, target, testName, true)),
+      `<path d="${path}" fill="none" stroke="${COLORS.model}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`,
+      `<circle cx="${px}" cy="${py}" r="6.1" fill="${COLORS.ink}" stroke="${COLORS.paper}" stroke-width="2"><title>${escapeText(result)}</title></circle>`
+    ].join('');
+    return frame;
+  }
+
+  function plotPoint(svg, event) {
+    const screen = svg.getScreenCTM();
+    if (!screen) return null;
+    const point = svg.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    return point.matrixTransform(screen.inverse());
+  }
+
+  function bindProbe(svg, state) {
+    let pointer;
+
+    function publish(event) {
+      const point = plotPoint(svg, event);
+      if (!point || point.x === pointer.lastX) return;
+      pointer.lastX = point.x;
+      const { left, right } = state.frame;
+      state.config.onProbe?.((point.x - left) / (right - left) * X_MAX);
+    }
+
+    svg.addEventListener('pointerdown', event => {
+      if (!state.config.onProbe || pointer || event.button !== 0 || !event.isPrimary) return;
+      const point = plotPoint(svg, event);
+      const { left, right, top, bottom } = state.frame;
+      if (!point || point.x < left || point.x > right || point.y < top || point.y > bottom) return;
+      pointer = { id: event.pointerId, startX: event.clientX, startY: event.clientY, intent: 'tap' };
+      svg.setPointerCapture(event.pointerId);
+    });
+
+    svg.addEventListener('pointermove', event => {
+      if (event.pointerId !== pointer?.id) return;
+      if (pointer.intent === 'tap') {
+        const dx = Math.abs(event.clientX - pointer.startX);
+        const dy = Math.abs(event.clientY - pointer.startY);
+        if (Math.max(dx, dy) < 5) return;
+        pointer.intent = dx >= dy ? 'select' : 'scroll';
+      }
+      if (pointer.intent === 'select') publish(event);
+    });
+
+    svg.addEventListener('pointerup', event => {
+      if (event.pointerId !== pointer?.id) return;
+      if (pointer.intent !== 'scroll') publish(event);
+      pointer = undefined;
+    });
+
+    function endPointer(event) {
+      if (event.pointerId === pointer?.id) pointer = undefined;
+    }
+
+    svg.addEventListener('pointercancel', endPointer);
+    svg.addEventListener('lostpointercapture', event => {
+      if (event.target === svg) endPointer(event);
+    });
+  }
+
+  function render(svg, config) {
+    let state = chartStates.get(svg);
+    if (!state) {
+      state = { id: `salary-chart-${++sequence}` };
+      chartStates.set(svg, state);
+      if (typeof ResizeObserver !== 'undefined') {
+        observer ??= new ResizeObserver(entries => {
+          for (const { target } of entries) {
+            const current = chartStates.get(target);
+            if (current.width !== chartWidth(target)) render(target, current.config);
+          }
+        });
+        observer.observe(svg);
+      }
+    }
+    state.width = chartWidth(svg);
+    state.config = config;
+    state.frame = draw(svg, config, state.width, state.id);
+    if (config.onProbe && !state.probeBound) {
+      bindProbe(svg, state);
+      state.probeBound = true;
+    }
+    if (state.probeBound) {
+      svg.style.touchAction = config.onProbe ? 'pan-y pinch-zoom' : '';
+      svg.style.cursor = config.onProbe ? 'crosshair' : '';
+    }
+  }
+
+  return { render };
+})();
+const byId = id => document.getElementById(id);
+const models = {
+  lr: {
+    name: 'Linear regression',
+    note: 'Fits a straight line by minimizing squared errors.',
+    prompt: 'Move from 5 to 15 years. Does each extra year add the same amount to the estimate?'
+  },
+  dr: {
+    name: 'Decision tree regression',
+    note: 'Splits experience into ranges and predicts the average salary in each leaf.',
+    prompt: 'Raise the tree depth. How do training and validation MAE change?'
+  },
+  rf: {
+    name: 'Random forest regression',
+    note: 'Averages trees trained on samples drawn with replacement.',
+    prompt: 'Start with one tree, then add more. How do the steps and validation MAE change?'
+  }
+};
+const modelKeys = Object.keys(models);
+const dollars = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', maximumFractionDigits: 0
+});
+const percentages = new Intl.NumberFormat('en-US', {
+  style: 'percent', maximumFractionDigits: 2
+});
+
+const money = value => dollars.format(value * 1000);
+const percent = value => percentages.format(value);
+const number = id => byId(id).valueAsNumber;
+const selected = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const write = (id, value) => { byId(id).textContent = value; };
+const treeOptions = () => ({ depth: number('depth'), trees: number('trees') });
+
+let seed = 3800;
+let rows;
+let training;
+let validation;
+let salaryModels;
+let classifier;
+let folds;
+
+function refreshSample() {
+  rows = SalaryLab.generate(seed, number('noise'));
+  splitSample();
+}
+
+function splitSample() {
+  const share = number('split') / 100;
+  const validationCount = Math.round(rows.length * share);
+  training = rows.slice(validationCount);
+  validation = rows.slice(0, validationCount);
+  write('noise-value', money(number('noise')));
+  write('split-value', percent(share));
+  write('sample-count', `${training.length} training and ${validation.length} validation observations. Changing noise keeps the same experience values and split.`);
+  fitSalaryModels();
+  fitClassifier();
+}
+
+function fitSalaryModels() {
+  salaryModels = fitRegressors(training);
+  folds = undefined;
+  renderSalary();
+  if (byId('cv-panel').open) renderCrossValidation();
+}
+
+function fitRegressors(sample) {
+  const options = treeOptions();
+  return Object.fromEntries(modelKeys.map(key => [key, SalaryLab.fit(key, sample, options)]));
+}
+
+function fitClassifier() {
+  classifier = SalaryLab.fit('logistic', training, { cutoff: number('target') });
+  renderClassifier();
+}
+
+function setExperience(value) {
+  const years = Math.max(0, Math.min(20, Math.round(value * 2) / 2));
+  byId('experience').value = years;
+  byId('class-experience').value = years;
+  renderSalary();
+  renderClassifier();
+  if (byId('cv-panel').open) renderFoldPlot();
+}
+
+function renderSalary() {
+  const key = selected('salary-model');
+  const model = models[key];
+  const fitted = salaryModels[key];
+  const experience = number('experience');
+
+  byId('depth-control').hidden = key === 'lr';
+  byId('trees-control').hidden = key !== 'rf';
+  write('depth-value', number('depth'));
+  write('trees-value', number('trees'));
+  write('model-note', model.note);
+  write('salary-prompt', model.prompt);
+  write('experience-value', experience);
+  write('salary-profile', `At ${experience} ${experience === 1 ? 'year' : 'years'} of experience`);
+  write('salary-prediction', money(fitted.predict(experience)));
+  write('training-mae', money(SalaryLab.meanAbsoluteError(fitted, training)));
+  write('validation-mae', money(SalaryLab.meanAbsoluteError(fitted, validation)));
+
+  SalaryCharts.render(byId('salary-plot'), {
+    mode: 'salary', train: training, test: validation, fitted, experience,
+    showErrors: byId('show-errors').checked, onProbe: setExperience
+  });
+}
+
+function renderClassifier() {
+  const target = number('target');
+  const decision = number('decision') / 100;
+  const experience = number('class-experience');
+  const probability = classifier.predict(experience);
+  const flags = probability >= decision ? 'Flag for review' : 'Leave unflagged';
+  const { accuracy, tp, tn, fp, fn } = SalaryLab.classificationScores(classifier, validation, target, decision);
+
+  write('target-value', money(target));
+  write('decision-value', percent(decision));
+  write('class-experience-value', experience);
+  write('class-probability', percent(probability));
+  write('class-decision', `${flags} at a ${percent(decision)} cutoff`);
+  write('class-accuracy', percent(accuracy));
+  write('class-flagged', `${tp + fp} of ${validation.length}`);
+  write('tp', tp);
+  write('tn', tn);
+  write('fp', fp);
+  write('fn', fn);
+  const labelsNote = `Markers at 100% show salaries of ${money(target)} or more. Markers at 0% show salaries below it.`;
+  const constantNote = ' Training contains one class, so the plot uses a smoothed constant probability.';
+  write('class-note', labelsNote + (classifier.constant ? constantNote : ''));
+
+  SalaryCharts.render(byId('class-plot'), {
+    mode: 'probability', train: training, test: validation, fitted: classifier,
+    experience, decision, target, onProbe: setExperience
+  });
+}
+
+function runCrossValidation() {
+  return Array.from({ length: 5 }, (_, fold) => {
+    const fitRows = training.filter((_, index) => index % 5 !== fold);
+    const scoreRows = training.filter((_, index) => index % 5 === fold);
+    const fitted = fitRegressors(fitRows);
+    const errors = modelKeys.map(key => SalaryLab.meanAbsoluteError(fitted[key], scoreRows));
+    return { fitRows, scoreRows, fitted, errors };
+  });
+}
+
+function renderCrossValidation() {
+  folds ??= runCrossValidation();
+  const highlighted = Number(selected('cv-fold'));
+  const means = modelKeys.map((_, index) =>
+    folds.reduce((total, fold) => total + fold.errors[index], 0) / folds.length
+  );
+  const deviations = means.map((mean, index) => Math.sqrt(
+    folds.reduce((total, fold) => total + (fold.errors[index] - mean) ** 2, 0) / folds.length
+  ));
+  byId('cv-body').innerHTML = folds.map((fold, index) =>
+    `<tr data-selected="${index === highlighted}"><th scope="row">Fold ${index + 1}</th>${fold.errors.map(error => `<td>${money(error)}</td>`).join('')}</tr>`
+  ).join('');
+  byId('cv-footer').innerHTML = [['Mean', means], ['Fold SD', deviations]].map(([label, values]) =>
+    `<tr><th scope="row">${label}</th>${values.map(value => `<td>${money(value)}</td>`).join('')}</tr>`
+  ).join('');
+  renderFoldPlot();
+}
+
+function renderFoldPlot() {
+  const highlighted = Number(selected('cv-fold'));
+  const { fitRows, scoreRows, fitted } = folds[highlighted];
+  const key = selected('salary-model');
+  write('fold-note', `Fold ${highlighted + 1} with ${models[key].name.toLowerCase()}. Fit on ${fitRows.length} rows, score on ${scoreRows.length}.`);
+  SalaryCharts.render(byId('cv-plot'), {
+    mode: 'salary', train: fitRows, test: scoreRows, fitted: fitted[key],
+    experience: number('experience'), testName: 'Held-out fold', onProbe: setExperience
+  });
+}
+
+for (const id of ['experience', 'class-experience']) {
+  byId(id).addEventListener('input', event => setExperience(event.target.valueAsNumber));
+}
+for (const id of ['depth', 'trees']) byId(id).addEventListener('input', fitSalaryModels);
+byId('noise').addEventListener('input', refreshSample);
+byId('split').addEventListener('input', splitSample);
+byId('show-errors').addEventListener('change', renderSalary);
+byId('target').addEventListener('input', fitClassifier);
+byId('decision').addEventListener('input', renderClassifier);
+byId('new-sample').addEventListener('click', () => {
+  seed = (seed + 0x9e3779b9) >>> 0;
+  refreshSample();
+});
+byId('cv-panel').addEventListener('toggle', event => {
+  if (event.target.open) renderCrossValidation();
+});
+document.querySelectorAll('input[name="salary-model"]').forEach(radio => {
+  radio.addEventListener('change', () => {
+    renderSalary();
+    if (byId('cv-panel').open) renderFoldPlot();
+  });
+});
+document.querySelectorAll('input[name="cv-fold"]').forEach(radio => {
+  radio.addEventListener('change', renderCrossValidation);
+});
+refreshSample();
+</script>
+</body>
+</html>
